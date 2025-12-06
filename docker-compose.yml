@@ -1,0 +1,20 @@
+version: "3"
+services:
+  dns-server:
+    container_name: technitium-dns
+    image: technitium/dns-server:latest
+    # "host" mode allows the container to see real client IPs. 
+    # If this fails in your specific GNS3 VM, revert to "bridge" and use ports.
+    network_mode: "host"     
+    environment:
+      - DNS_SERVER_DOMAIN=dns-lab  # The hostname of the DNS server itself
+      - DNS_SERVER_ADMIN_PASSWORD=password # Set your initial login password
+    volumes:
+      - ./config:/etc/dns  # CRITICAL: Persist your zones and settings
+    restart: unless-stopped
+    
+    # UNCOMMENT THE BELOW SECTIONS ONLY IF YOU CANNOT USE "HOST" MODE
+    # ports:
+    #   - "5380:5380/tcp" # Web Console
+    #   - "53:53/udp"     # DNS
+    #   - "53:53/tcp"     # DNS
