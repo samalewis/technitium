@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+  technitium-dns:
+    image: technitium/dns-server:latest
+    container_name: technitium-dns
+    restart: unless-stopped
+
+    # Give Technitium its own IP on your real LAN (change to a free IP!)
+    networks:
+      macvlan_net:
+        ipv4_address: 192.168.100.11   # ← change this
+
+    # Persistent config and zones
+    volumes:
+      - technitium_config:/etc/dns
+
+    # Optional but recommended
+    environment:
+      - DNS_SERVER_DOMAIN=capstonelabs.net            # hostname clients will see
+      - DNS_SERVER_ADMIN_PASSWORD=P@ssw0rd   # first-login password
+
+    # Only needed for the web UI if you want to reach it from the LAN
+    # (DNS ports 53/853 are bound automatically by Technitium itself)
+    ports:
+      - "5380:5380/tcp"    # Web console (http)
+      - "53443:443/tcp"    # DoH / Web console HTTPS (if you enable TLS in Technitium)
+
+    # Remove the capability restriction that breaks macvlan/ipvlan
+    cap_add:
+      - NET_BIND_SERVICE   # allows binding to port 53 without root
+
+    # Make container think it's not in a restricted environment
+    sysctls:
+      - net.ipv4.ip_unprivileged_port_start=0
+
+networks:
+  macvlan_net:
+    driver: macvlan
+    driver_opts:
+      parent: ens3                  # ← change to your host interface (eno1, enp3s0, etc.)
+    ipam:
+      config:
+        - subnet: 192.168.100.0/24
+          gateway: 192.168.100.1
+          ip_range: 192.168.100.9/32   # optional: limits the pool
+
+volumes:
+  technitium_config:
